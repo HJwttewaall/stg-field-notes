@@ -2,7 +2,7 @@
    Apple Pencil writes, finger taps type/dictate/tick, finger drags scroll. Saved per property.
    The consultation grows room by room. Works offline. Exports PDF. */
 (() => {
-  const APP_VERSION = "13 · Dec 8, 2026";
+  const APP_VERSION = "14 · Dec 8, 2026";
   "use strict";
 
   const SHEET_W = 816, SHEET_H = 1056;
