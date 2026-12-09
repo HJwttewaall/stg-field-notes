@@ -2,6 +2,7 @@
    Apple Pencil writes, finger taps type/dictate/tick, finger drags scroll. Saved per property.
    The consultation grows room by room. Works offline. Exports PDF. */
 (() => {
+  const APP_VERSION = "12 · Dec 8, 2026";
   "use strict";
 
   const SHEET_W = 816, SHEET_H = 1056;
@@ -186,6 +187,7 @@
   }
   const pageByKey = key => cur.pages.find(p => p.key === key);
 
+  let updateWaiting = false;
   async function closeDoc() {
     if (!cur) return;
     await flushInk();
@@ -194,6 +196,7 @@
     cur = null; $("#doc").innerHTML = "";
     document.body.className = "at-home";
     renderHome(); window.scrollTo({ top: 0 });
+    if (updateWaiting) location.reload();
   }
 
   function setTitle() {
@@ -914,7 +917,19 @@
     try { docs = (await DB.get("docs")) || []; } catch (e) { console.warn("storage unavailable", e); docs = docs || []; }
     try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
     renderHome();
-    if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+    const ver = $("#ver"); if (ver) ver.textContent = "Version " + APP_VERSION;
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      // A home-screen app resumes instead of reloading, so check for an update each time it comes back to the front.
+      const hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.register("sw.js").then(reg => {
+        document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update().catch(() => {}); });
+      }).catch(() => {});
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (!hadController) return;                 // first install, nothing old on screen
+        if (!cur) location.reload();                // on the list: refresh now
+        else updateWaiting = true;                  // editing: refresh after Save & close
+      });
+    }
   }
 
   window.__app = { get cur() { return cur; }, get docs() { return docs; }, buildPdf, DB, roomGeom };   // test hooks
